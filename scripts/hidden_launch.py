@@ -12,12 +12,9 @@
 窗口存在但不在当前输入桌面，用户看不到、点不到，也不抢前台。
 本进程是监督者：一直等到 IDE 退出，期间不要让桌面句柄先释放。
 
-工程怎么打开（重要）:
-    默认「先空 IDE 起守护，READY 后再用 bridge 的 open_project 打开工程」。
-    不要给 IDE 传 --project=：命令行打开会与设备/库初始化抢跑，带
-    EtherCAT/CANOpen 的复杂工程编译时会冒出 500 个「未知类型: Tparam_*」
-    （实测 study.project 副本 errors=500；空启动再 open_project 是 0 错误）。
-    确实要复现旧行为用 --raw-project。
+工程怎么打开:
+    默认「先空 IDE 起守护，READY 后再用 bridge 的 open_project 打开工程」；
+    需要命令行直开（旧行为）用 --raw-project。
 """
 import ctypes
 import ctypes.wintypes as wt
@@ -155,12 +152,7 @@ def do_stop(base):
 
 
 def open_project(base, proj, timeout=300):
-    """守护 READY 之后用 bridge 打开工程（而不是给 IDE 传 --project=）。
-
-    命令行 --project= 会让工程初始化与设备库/设备参数类型生成抢跑：
-    带 EtherCAT/CANOpen 设备的工程（InoPack 模板）会报几百个
-    「未知类型: Tparam_64_...」；空 IDE 起来后再 open_project 则是 0 错误。
-    """
+    """守护 READY 之后用 bridge 打开工程（而不是给 IDE 传 --project=）。"""
     bridge = os.path.join(base, "bridge.py")
     if not os.path.isfile(bridge):
         print("OPEN: skipped, no bridge.py under %s" % base, flush=True)
@@ -218,9 +210,9 @@ def launch(base, ide, proj, prof, wait_s, open_after=True, raw_project=False):
 
     args = [ide, "--profile=" + prof]
     if proj and raw_project:
-        # 旧路径：命令行带工程。复杂工程会 500 个未知 Tparam_*，仅供对照实验
-        print("WARN: --raw-project 用 --project= 打开工程，复杂工程会编译失败；"
-              "推荐去掉它，走 READY 后的 open_project", flush=True)
+        # 旧路径：命令行带工程
+        print("WARN: --raw-project 用 --project= 直接打开工程；"
+              "推荐走 READY 后的 open_project", flush=True)
         args.append("--project=" + proj)
     args.append("--runscript=" + daemon)
     cmdline = subprocess.list2cmdline(args)

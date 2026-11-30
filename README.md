@@ -24,16 +24,14 @@
 隐藏实例上 `build()` 只产生编译分类，而编译只含**挂进任务调用列表**的 POU ——
 「导入一个没人调用的 POU，编译 0 错误」是假通过，所以验收前必须 `task_mount_assert`。
 
-**两个会让结论整体翻转的坑**（详细对照表见 `docs/quickstart.md`）：
-1. **别给 IDE 传 `--project=`**：命令行打开与设备/库初始化抢跑，带 EtherCAT 的复杂工程会冒出
-   500 条「未知类型: Tparam_*」；空起 + `open_project` 才是 0 错误。
-2. **没挂任务的对象编译不可见**：`accept.py --names=` 会先断言挂载，没挂直接退出码 3。
+**一个会让结论整体翻转的坑**（对表见 `docs/quickstart.md`）：
+**没挂任务的对象编译不可见** —— `accept.py --names=` 会先断言挂载，没挂直接退出码 3。
 
 ## 目录（130 个文件 / 3.6MB，原 313 个 / 6.4MB）
 
 ```text
 AGENTS.md            AI 入口：回写规则 / 什么时候记文档
-SKILL.md             铁律 1–52 全文（唯一权威版本）
+SKILL.md             铁律 1–51 全文（唯一权威版本）
 FILEMAP.md           我要做什么 → 去哪找
 ARCHIVE.md           精简删了什么 + 怎么从 git 历史取回
 docs/quickstart.md   换电脑 / 换 AI 的冷启动 8 步 + 失败对照表
@@ -52,7 +50,7 @@ assets/natives/      10 份已验证样本（克隆源，别凭空造结构）
 
 | 文件 | 解决什么 |
 |---|---|
-| `SKILL.md` | 52 条铁律：验收口径、结构合法性、挂载、任务配置、桥与脚本卫生 |
+| `SKILL.md` | 51 条铁律：验收口径、结构合法性、挂载、任务配置、桥与脚本卫生 |
 | `references/native-structure.md` | 字段级真相：节点 GUID、槽位规则、线圈 / 边沿 / 树的正确载体 |
 | `references/false-pass-catalog.md` | 假通过目录：什么样的「0 错误」不可信、怎么反证 |
 
@@ -74,7 +72,6 @@ assets/natives/      10 份已验证样本（克隆源，别凭空造结构）
 ## 已经放弃的路径（别重试）
 
 - `--noUI` 启动：1.10 在 `InoObjectManager.OnProjectLoaded` 空引用崩溃。
-- 用 `--project=` 直接打开复杂工程：与设备/库初始化抢跑，编译冒出 500 条 `未知类型: Tparam_*`（空起 + `open_project` 才对）。
 - 直接 `CreateProcess` 起 IDE 再注入：会抢前台；零干扰只走 `scripts/hidden_launch.py`（纯 ctypes `CreateDesktopW`，不需要 .NET）。
 - 通过菜单命令拿编译错误：8 条命令全走缓存，预编译分类 0 条。
 - 在 IDE 脚本里 sleep 轮询消息：界面冻死。

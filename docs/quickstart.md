@@ -53,17 +53,6 @@ python scripts\hidden_launch.py --project=D:\work\probe.project
 `STARTUPINFO.lpDesktop` 把 IDE 生到那个桌面 → 追加 `--runscript=<BASE>/ide/plc_daemon.py`
 注入守护 → 等 `ipc/ready.flag` → 再用 `bridge.call("open_project")` 打开工程。
 
-### ⚠ 头号坑：不要给 IDE 传 `--project=`
-
-命令行打开会让**设备/库初始化**与**编译**抢跑。带 EtherCAT / CANopen 的复杂工程
-（如 InoPack 模板 13MB）会冒出 **500 条「未知类型: 'Tparam_64_..._StructStatistics'」**
-（500 是错误池截断上限），VERDICT 直接 FAIL —— 这是**环境假错**，不是你的代码错。
-实测：同一个工程副本 `--project=` 打开 → errors=500；**空 IDE 起来 READY 后再
-`open_project` → errors=0 / PASS**。`hidden_launch.py` 已经默认走后者，
-`--raw-project` 才会退回旧行为（仅供复现问题）。
-
----
-
 ## 3. 确认守护与工程对得上
 
 ```bat
@@ -163,7 +152,6 @@ python scripts\hidden_launch.py --stop     :: 只杀自己记的 pid，绝不动
 
 | 现象 | 真因 | 处理 |
 |---|---|---|
-| `500` 条 `未知类型: Tparam_*` | 用 `--project=` 直启复杂工程 | 空起 + `open_project`（第 2 步默认已是） |
 | `errors=0` 但 IDE 里明显错误 | 对象没挂任务 / 消息池被清 / 读到缓存 | `accept.py --names=`；`task_check.py` 双通道 |
 | `Tools not found` | 守护起在别的 BASE，`ready.flag` 写去了别处 | `bridge.py selftest` 看 `base`/`ipc`，`--stop` 重来 |
 | 导入卡住 6 分钟不返回 | 同名动作/对象二次导入 | `remove()` 再 `import_native()`；外层必须超时 |

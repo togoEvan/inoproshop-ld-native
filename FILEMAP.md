@@ -9,7 +9,7 @@
 
 | 文件 | 为什么 |
 |---|---|
-| `SKILL.md` | 铁律 1–52 全文（唯一权威版本） |
+| `SKILL.md` | 铁律 1–51 全文（唯一权威版本） |
 | `docs/quickstart.md` | 换电脑 / 换 AI 的冷启动 8 步 + 失败对照表（先跑通再读别的） |
 | `references/native-structure.md` | native XML 字段级真相：GUID、槽位、线圈 / 边沿 / 树的载体 |
 | `references/false-pass-catalog.md` | 假通过目录：哪些「0 错误」不可信 |
