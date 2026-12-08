@@ -37,7 +37,7 @@ ARCHIVE.md           精简删了什么 + 怎么从 git 历史取回
 docs/quickstart.md   换电脑 / 换 AI 的冷启动 8 步 + 失败对照表
 docs/usage.md        长期使用规范（工程约定、编码要求）
 docs/iteration.md    迭代流程 / CHANGELOG 规范 / 同步与发版
-references/          11 篇：结构真相 5 篇 + 模式卡 3 张 + 语料普查 3 篇
+references/          12 篇：结构真相 5 篇 + 模式卡 4 张 + 语料普查 3 篇
 scripts/             22 个主机侧脚本（生成、校验、写入、验收、自检、bridge 客户端）
   ide/               6 个守护与索引（IronPython 2）
   ide/tasks/         47 个 IDE 内单次任务（导出 / 导入 / 编译 / 消息 / 挂载断言）

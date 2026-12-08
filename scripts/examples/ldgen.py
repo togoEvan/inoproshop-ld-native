@@ -594,6 +594,74 @@ def buf_commit_net():
         u"*步序号缓存提交*")
 
 
+# ═════════════ 有无料运行状态分类（A00 网络 8 实测）═════════════
+# 工位按「手上/台上这个料处于什么阶段」分流，用 <工位状态>.ui产品状态 表示。
+#   搬运类工位（上料/中转/下料）：0-无料 / 1-有料
+#   加工类工位（擦拭/点胶/检测）：0-无料 / 1-加工中 / 2-加工完成待放料
+# 每段末尾回跳分类步，靠状态推进；两段是并列的路，不是一条流水线。
+
+def or_branch(items):
+    """并联（或）：BRANCH{ Null Input, Trees=[各触点/条件] }。A00 网络 8 tree2 实测。
+
+    Input 是 <Null />，Trees 直接放条件元素本体（触点或框），任一成立即通。
+    """
+    nl = u"\n"
+    body = nl.join(items)
+    return (u'<Single Type="' + G_BRANCH + u'" Method="IArchivable">' + nl
+            + u'  <Null Name="Input" />' + nl
+            + u'  <List2 Name="Trees">' + nl + body + nl + u'  </List2>' + nl
+            + u'  <Single Name="Mode" Type="' + G_MODE + u'">Sequential</Single>' + nl
+            + u'  <Single Name="Id" Type="long">' + str(nid()) + u'</Single>' + nl
+            + u'</Single>')
+
+
+def state_is(var, v, typ=u"UINT"):
+    """<状态变量> == v（普通比较框，EN 走 CONNECTOR）。"""
+    return eq_box(value_pin(var, typ), value_pin(u"%d" % v, typ))
+
+
+def state_to(var, v, typ=u"UINT"):
+    """<状态变量> := v。"""
+    return move_box(value_pin(u"%d" % v, typ), var, typ)
+
+
+def classify_net(step_n, desc, routes, alarms=None):
+    """有无料运行状态分类网络（A00 网络 8 的嵌套 BRANCH 形）。
+
+    routes = [(状态值, [条件元素...], 目标步号), ...]
+        每个状态值占一条 tree：BRANCH{ Input=EQ(状态,值), Trees=[
+            MOVE(aiAutoStepBuffer:=目标步),                     # 条件全成立时跳
+            NETITEM{ RValue=条件, OutputItems=报警线圈 }         # 条件不成立时报错
+        ]}
+        len(条件)==1 直接放触点；>1 用 and_box 串联；或逻辑用 or_branch 包。
+    alarms = {状态值: 报警线圈变量}，**每个状态都必须给**。
+
+    约束：每条内层 BRANCH 的 Trees 必须 >=2（渲染器数组越界），
+    所以每个状态都要有「跳步」+「报警」两条路 —— 这也正是 A00 的写法：
+    状态说该走这条路、但传感器不认，就是多料/少料，必须报警而不是静默等待。
+    """
+    alarms = alarms or {}
+    trees = [desc_tree(desc)]
+    for val, conds, target in routes:
+        if val not in alarms:
+            raise RuntimeError(
+                u"classify_net: 状态 %s 缺报警线圈（每条 tree 需 >=2 条路）" % val)
+        cond = conds[0] if len(conds) == 1 else and_box(conds)
+        trees.append(branch(state_is(_STATE_VAR[0], val), [
+            jump_tree(target, cond),
+            netitem(cond, [coil(alarms[val])]),
+        ]))
+    return network([branch(step_gate(step_n), trees)], desc)
+
+
+_STATE_VAR = [u""]
+
+
+def set_state_var(var):
+    """classify_net 用的状态变量（如 'Gr_stS1上料移栽工位状态.ui产品状态'）。"""
+    _STATE_VAR[0] = var
+
+
 # ═══════════════════════ 文本与编号 ═══════════════════════
 
 def find_list2_end(s, start):
