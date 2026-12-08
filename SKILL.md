@@ -55,7 +55,7 @@ description: 汇川 InoProShop（CODESYS V3.5 SP11 系）LD 梯形图 native XML
 8. **导出文件每次唯一命名**（`silent_after_HHMMSS.native`），否则弹覆盖确认框。
 12. **改声明区必须锚定 `Interface` 再找 `TextLines`**，禁止裸 `find('<Array Name="TextLines"')`。`TextLines` 至少 2 处（声明区 + EXECUTE 框 `STSnippet`），网络列表排在 `Interface` 之前，裸 `find` 会把声明写进 ST 代码块 → 预编译 40+ 条 `符号 'PROGRAM'/'BOOL' 不能识别`（实测 48 条）。
 19. **action 的 ST 体只能引用宿主 POU 声明区的变量**。三个特征：① 消息归属对象是 **action 名**不是 POU 名；② 只在**预编译**分类；③ 编译分类照样报「0 错误, 0 警告」。
-51. **流程写进工站自动 POU 的动作槽 `A0x`，不要新建子程序、不要挂 `MainTask`**。宿主 `STN1_02_Auto` 的 ST 体已无条件调用 `A00_上料移栽()`…`A09_()`（2026-11-28 用户原话「正常是将A00_4写流程，不用调用子程序，内部已经调用完成了」）。动作是 `ActionEntry`（`8ac092e5-3128-4e26-9e7e-11016c6684f2`），没有 `Interface`/`TextLines`、没有声明区；槽位下标 = 动作名尾号（`A04_` → `STNControl[1].aiAutoStep[4]` / `aiAutoStepBuffer[4]` / `awstrAutoDescription[4]` / `v_aFBStepLogger[4]`）。动作自带 6 个骨架网络，只保留前 5 个、把空的「流程」换成取放料步序。替换 = `old.remove()` + `import_native()`，**动作不能改名**（报 `名称 'A04__old_tmp' 对于本工程无效。`），同名存在时导入会长时间无返回。样本 `assets/natives/A04_slot4.native`、骨架 `a04-action-skeleton.native`、生成器 `scripts/examples/gen_a04.py`、配方 `references/mode-cards/a00-skeleton.md`。
+51. **流程写进工站自动 POU 的动作槽 `A0x`，不要新建子程序、不要挂 `MainTask`**。宿主 `STN1_02_Auto` 的 ST 体已无条件调用 `A00_上料移栽()`…`A09_()`（2026-11-28 用户原话「正常是将A00_4写流程，不用调用子程序，内部已经调用完成了」）。动作是 `ActionEntry`（`8ac092e5-3128-4e26-9e7e-11016c6684f2`），没有 `Interface`/`TextLines`、没有声明区；槽位下标 = 动作名尾号（`A04_` → `STNControl[1].aiAutoStep[4]` / `aiAutoStepBuffer[4]` / `awstrAutoDescription[4]` / `v_aFBStepLogger[4]`）。动作自带 6 个骨架网络，**只保留前 4 个**（步序号记录/缓存提交/流程开始/安全自检）；第 5 个 `工位判断跳转` 是 `100→1000` 直线，**必须重写成「有无料运行状态分类」**（搬运类 0 无料/1 有料；加工类 0 无料/1 加工中/2 加工完成待放料），写成直线会导致工位取完料立刻放料、加工位漏工序 —— 见 `references/mode-cards/station-state-classify.md`。替换 = `old.remove()` + `import_native()`，**动作不能改名**（报 `名称 'A04__old_tmp' 对于本工程无效。`），同名存在时导入会长时间无返回。样本 `assets/natives/A04_slot4.native`、骨架 `a04-action-skeleton.native`、生成器 `scripts/examples/gen_a04.py`、配方 `references/mode-cards/a00-skeleton.md`。
 20. **造负样本必须精确替换目标字段**。`s.replace('>actAbs<', ...)` 会把 `BoxType` **和** Entry `Name` 一起改 → 0 错误是**正确结果**却被误判「验收链路失效」。改完 `grep -c` 自查。
 
 ### D. 任务配置与 GVL
@@ -266,7 +266,7 @@ description: 汇川 InoProShop（CODESYS V3.5 SP11 系）LD 梯形图 native XML
 | 文件 | 用途 |
 |------|------|
 | `A04_slot4.native` | **工站动作槽成品**（22 网络：A00 骨架 + 16 步取放料，铁律 51 的参考实现） |
-| `a04-action-skeleton.native` | A04_ 原始骨架（前 5 个网络），生成新动作槽的克隆底 |
+| `a04-action-skeleton.native` | A04_ 原始骨架（前 4 个网络可用，第 5 个必须重写），生成新动作槽的克隆底 |
 | `prg_FlowDemo.native` | **完整工站流程**（37 网络：步序 / 延时 / 超时 / 报警 / 复位 / 中断） |
 | `prg_SeqDemo.native` | 步序最小样本（分支 + 条件跳步） |
 | `user_fixed.native` | **首选树形模板**。8 支路树形状态机，完整支路（AND[MOVE, CONN]）+ 声明区齐全 |

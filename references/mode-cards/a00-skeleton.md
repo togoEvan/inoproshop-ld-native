@@ -150,7 +150,7 @@ BRANCH[ Input=EQ(xAutoing, aiAutoStep, 100) ]     Trees=3
 
 ---
 
-## 4. 生成：保留前 5 个网络，拼步序
+## 4. 生成：保留前 4 个网络，第 5 个重写
 
 ```python
 import io, re
@@ -170,7 +170,7 @@ inner = s[inner_start: j - len(u'</List2>')]
 starts = [m.start() for m in re.finditer(re.escape(G_NET), inner)]
 blocks = [inner[starts[k]: starts[k + 1] if k + 1 < len(starts) else len(inner)]
           for k in range(len(starts))]
-kept = blocks[:5]                          # 只留骨架 5 个
+kept = blocks[:4]                          # 只留骨架前 4 个，第 5 个是直线判断，必须重写
 
 s2 = s[:inner_start] + u"\n" + u"\n".join(kept + nets) + u"\n  " + s[j - len(u'</List2>'):]
 s2 = L.renumber(s2, [0])                   # 全表 Id 重编，必须
@@ -245,7 +245,8 @@ r = host.import_native(SRC)              # 返回 NativeImportResult
 | `import_native` 长时间不返回 | 同名动作已存在 | 先 `remove()` 再导入 |
 | 设备树里只有 6 个网络 | 树缓存未刷新 | 导出核对网络数 |
 | 动作里写 `VAR` 不生效 | 动作没有声明区 | 变量用宿主 / `STNControl[1]` |
-| 步号不前进、描述不更新 | 骨架网络被删掉 | 保留前 5 个网络 |
+| 步号不前进、描述不更新 | 骨架网络被删掉 | 保留前 4 个网络 |
+| 工位取完料立刻放料，从不中途停 | 第 5 个「工位判断跳转」直线没重写 | 换成 `classify_net` 分类，见 `station-state-classify.md` |
 
 ---
 
