@@ -27,11 +27,11 @@
 **一个会让结论整体翻转的坑**（对表见 `docs/quickstart.md`）：
 **没挂任务的对象编译不可见** —— `accept.py --names=` 会先断言挂载，没挂直接退出码 3。
 
-## 目录（130 个文件 / 3.6MB，原 313 个 / 6.4MB）
+## 目录（145 个文件 / 36MB，原 313 个 / 6.4MB）
 
 ```text
 AGENTS.md            AI 入口：回写规则 / 什么时候记文档
-SKILL.md             铁律 1–51 全文（唯一权威版本）
+SKILL.md             42 条铁律全文，编号沿用至 51（唯一权威版本）
 FILEMAP.md           我要做什么 → 去哪找
 ARCHIVE.md           精简删了什么 + 怎么从 git 历史取回
 docs/quickstart.md   换电脑 / 换 AI 的冷启动 8 步 + 失败对照表
@@ -50,7 +50,7 @@ assets/natives/      10 份已验证样本（克隆源，别凭空造结构）
 
 | 文件 | 解决什么 |
 |---|---|
-| `SKILL.md` | 51 条铁律：验收口径、结构合法性、挂载、任务配置、桥与脚本卫生 |
+| `SKILL.md` | 42 条铁律：验收口径、结构合法性、挂载、任务配置、桥与脚本卫生 |
 | `references/native-structure.md` | 字段级真相：节点 GUID、槽位规则、线圈 / 边沿 / 树的正确载体 |
 | `references/false-pass-catalog.md` | 假通过目录：什么样的「0 错误」不可信、怎么反证 |
 

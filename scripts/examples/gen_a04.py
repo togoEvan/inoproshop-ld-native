@@ -93,8 +93,27 @@ C0 = u"C0_上料移载夹紧气缸"
 C1 = u"C1_上料移载升降气缸"
 C2 = u"C2_上料移载伸出气缸"
 
+# ── 有无料运行状态分类（A00 网络 8 形，见 mode-cards/station-state-classify.md）──
+# 搬运类工位二态：0 无料 -> 1000 取料；1 有料 -> 1080 放料。
+# 骨架自带的第 5 个网络「工位判断跳转」是 100->1000 直线，必须丢掉换成这个。
+L.set_state_var(u"Gr_stS1上料移栽工位状态.ui产品状态")
+SENSOR = u"G_xS1上料移载有无料检测感应"
+EMPTY_MODE = u"STNControl[0].xEmptyMode"
+WS = u"Gr_stS1上料移栽工位状态"
+WS_DOWN = u"Gr_stS2擦拭A1平台1工位状态"
+WS_EMPTY = u"G_stS0空产品信息"
+
 nets = []
 nets.append(L.note_net(u"*工位4：上料机取料 -> 擦拭A1平台1放料*"))
+nets.append(L.classify_net(
+    100, u"工位判断跳转--搬运类(0无料/1有料)",
+    routes=[
+        (0, [L.contact(SENSOR, neg=True)], 1000),
+        (1, [L.or_branch([L.contact(SENSOR), L.contact(EMPTY_MODE)])], 1080),
+    ],
+    alarms={0: u"HAL_stStation1Alarm.x上料移栽异常多料报警",
+            1: u"HAL_stStation1Alarm.x上料移栽异常少料报警"},
+))
 # 取料段 1000-1070
 nets.append(L.step_net(1000, u"C0_上料移载夹紧气缸复位、A0_上料移栽直线电机轴去取料位",
                        [cyl(C0, u"0"), axis(AX0, u"A0P_上料机取料位")], 1010,
@@ -107,7 +126,10 @@ nets.append(L.step_net(1030, u"C2_上料移载伸出气缸伸出", [cyl(C2, u"1"
 nets.append(L.step_net(1040, u"C1_上料移载升降气缸伸出", [cyl(C1, u"1")], 1050, cdone(C1)))
 nets.append(L.step_net(1050, u"C0_上料移载夹紧气缸伸出（抓料）", [cyl(C0, u"1")], 1060, cdone(C0)))
 nets.append(L.step_net(1060, u"C1_上料移载升降气缸复位", [cyl(C1, u"0")], 1070, cdone(C1)))
-nets.append(L.step_net(1070, u"C2_上料移载伸出气缸缩回", [cyl(C2, u"0")], 1080, cdone(C2)))
+nets.append(L.step_net(1070, u"C2_上料移载伸出气缸缩回", [cyl(C2, u"0")], 1075, cdone(C2)))
+# 取料完成：产品状态置「有料」，回分类步重新判断（不直接进放料段）
+nets.append(L.step_net(1075, u"取料完成，产品状态置有料",
+                       [L.state_to(u"Gr_stS1上料移栽工位状态.ui产品状态", 1)], 100))
 
 # 放料段 1080-1150
 nets.append(L.step_net(1080, u"A0/A1 去擦拭A1平台1放料位",
@@ -120,9 +142,16 @@ nets.append(L.step_net(1110, u"C1_上料移载升降气缸伸出", [cyl(C1, u"1"
 nets.append(L.step_net(1120, u"C0_上料移载夹紧气缸复位（放料）", [cyl(C0, u"0")], 1130, cdone(C0)))
 nets.append(L.step_net(1130, u"C1_上料移载升降气缸复位", [cyl(C1, u"0")], 1140, cdone(C1)))
 nets.append(L.step_net(1140, u"C2_上料移载伸出气缸缩回", [cyl(C2, u"0")], 1150, cdone(C2)))
-nets.append(L.step_net2(1150, u"本工位完成，回工位判断", [], 100, unconditional=True))
+# 放料完成：工位状态交给下游、自己清空，产品状态清「无料」，再回分类步
+nets.append(L.step_net(1150, u"工位状态交给下游、自己清空",
+                       [L.move_box(L.value_pin(u"Gr_stS1上料移栽工位状态", u"Struct_产品加工信息"),
+                                   u"Gr_stS2擦拭A1平台1工位状态", u"Struct_产品加工信息"),
+                        L.move_box(L.value_pin(u"G_stS0空产品信息", u"Struct_产品加工信息"),
+                                   u"Gr_stS1上料移栽工位状态", u"Struct_产品加工信息")], 1160))
+nets.append(L.step_net(1160, u"放料完成，产品状态清无料",
+                       [L.state_to(u"Gr_stS1上料移栽工位状态.ui产品状态", 0)], 100))
 
-# ── 拼进模板：保留前 5 个网络（骨架），丢弃原空"流程"与占位注释网络 ──
+# ── 拼进模板：保留前 4 个网络（骨架），第 5 个直线判断丢弃，换成分类层 ──
 s = io.open(TPL_A04, "r", encoding="utf-8").read()
 key = u'<List2 Name="NetworkList">'
 i = s.find(key)
@@ -139,7 +168,7 @@ kept = []
 for k, st in enumerate(starts):
     en = starts[k + 1] if k + 1 < len(starts) else len(inner)
     kept.append(inner[st:en])
-kept = kept[:5]
+kept = kept[:4]   # 只留前 4 个骨架；第 5 个「工位判断跳转」是直线，必须重写成分类
 
 s2 = s[:inner_start] + u"\n" + u"\n".join(kept + nets) + u"\n  " + s[inner_end:]
 s2 = L.renumber(s2, [0])

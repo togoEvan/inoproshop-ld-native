@@ -13,7 +13,7 @@ description: 汇川 InoProShop（CODESYS V3.5 SP11 系）LD 梯形图 native XML
 
 ## 铁律（违反必踩坑）
 
-51 条，按主题分六组；编号与 `README.md` 一致（沿用历史编号、不重排）。完整论证见 `README.md`。
+42 条，按主题分六组；编号与 `README.md` 一致（沿用历史编号、不重排，故最大编号为 51、中间有空号）。完整论证见 `README.md`。
 > **2026-11-28 修重号**：A 段原 25 / 26 → **45 / 46**，F 段原 41 → **47**（曾与 D 段 25 / 26、B 段 41 撞号）。
 
 ### A. 验收与消息
@@ -265,10 +265,12 @@ description: 汇川 InoProShop（CODESYS V3.5 SP11 系）LD 梯形图 native XML
 
 | 文件 | 用途 |
 |------|------|
-| `A04_slot4.native` | **工站动作槽成品**（22 网络：A00 骨架 + 16 步取放料，铁律 51 的参考实现） |
+| `A04_slot4.native` | **工站动作槽成品**（26 网络：A00 骨架前 4 + 有无料分类 + 取料 1000 段 + 放料 2000 段，铁律 51 的参考实现） |
 | `a04-action-skeleton.native` | A04_ 原始骨架（前 4 个网络可用，第 5 个必须重写），生成新动作槽的克隆底 |
 | `prg_FlowDemo.native` | **完整工站流程**（37 网络：步序 / 延时 / 超时 / 报警 / 复位 / 中断） |
 | `prg_SeqDemo.native` | 步序最小样本（分支 + 条件跳步） |
+| `demo_classify_transfer.native` | **搬运类工位二态分类样本**（12 网络：0 无料/1 有料，含嵌套 BRANCH + 报警线圈），见 `mode-cards/station-state-classify.md` |
+| `demo_classify_process.native` | **加工类工位三态分类样本**（15 网络：0 无料/1 加工中/2 加工完成待放料） |
 | `user_fixed.native` | **首选树形模板**。8 支路树形状态机，完整支路（AND[MOVE, CONN]）+ 声明区齐全 |
 | `fb_call_test.native` | **FB 调用模板**。三类 CallType 各一个，含 REF 形参、实例调用、12 入 12 出 |
 | `prg_TonTest.native` / `prg_CoilTest.native` | TON 单网络 / S-R 线圈最小样本 |

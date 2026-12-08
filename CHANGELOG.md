@@ -7,6 +7,21 @@
 
 ## [Unreleased]
 
+### 验证（2026-12-08 两个分类样本实机导入编译 + callable 脚本消息清理）
+
+- **样本实机验证**：`demo_classify_transfer` / `demo_classify_process` 作为 LD 动作槽导入真实工程 `STN1_02_Auto`，回读 12 / 15 网络与生成物完全一致；清三分类重编译，**0 新增 Error**。测试槽与 A04_ 共用同一报警变量导致 3 条「双线圈输出」Warning，删槽后回到基线 105 条。验证完两个临时槽已删除，工程恢复原 10 个动作槽。
+- **`references/native-structure.md` 新增 §30.2b**：`create_action()` 建出来的是 **ST 槽**（`EmbeddedTypeGuids` = `3b83b776`），往里 `import_native` 一个 LD native **返回 `ok` 但内容被静默丢弃**，回读 0 网络、不抛异常。正确做法是把生成物的 `EmbeddedTypeGuids` 改成 `25e509de`、`Name` 改成目标槽名，然后对**父 POU** 导入；验收必须回读网络数且验含 `25e509de`，只看 `ok` 是假通过。
+- **`references/mcp-bridge.md` 新增「IDE 脚本里禁用 `callable()`」**：IDE 跑 IronPython 3.x，`callable()` 已移除但**不抛异常**，而是每次调用往脚本消息分类 `194b48a9` 写一条 **Error 级** `DeprecationWarning`。症状是代码照跑、结果也对，但消息窗口一片红。仓库 `scripts/` 下 **26 处已全部换成 `hasattr(v, '__call__')`**；负向验证：单行 `x=callable(1)` 执行后脚本分类立刻 +1 条 Error，改后归零。
+- **样本与生成器修复**：发现 `scripts/examples/gen_a04.py` 仍写着 `kept = kept[:5]`（保留第 5 个直线判断）—— 这正是被否定的旧做法，跑一次就会把仓库里的 `A04_slot4.native` 覆盖回 22 网络无分类版。已改为 `kept[:4]` + 插入 `classify_net` 分类层（0 无料→1000 取料 / 1 有料→1080 放料），取料末尾置 `ui产品状态=1` 并回跳 100，放料末尾工位状态交下游 + 清 0 后回跳 100。改后产出 **24 网络 / 901 Id / 27 BRANCH**，15 项结构自证全 PASS。
+- **实机导入验证**：新版 24 网络 A04_ 对父 POU `STN1_02_Auto` 导入成功（回读 24 网络 / 901 Id / LD=25e509de），清三分类重编译回到基线 **105 条**（101 Warning + 3 Text + 1 Error 即既有 E3_SystemTime），**0 新增 Error**。
+- 同步新增 `gen_stn_slot4_a00classify.py` / `self_proof_stn_slot4.py`（另一套 26 网络简化骨架版，16 项自证 PASS），两套生成器并存：`gen_a04.py` 带真实气缸/轴动作，`gen_stn_slot4_a00classify.py` 是纯控制流程骨架。
+
+### 修正（2026-12-08 文档数字与索引对齐）
+
+- `SKILL.md` / `README.md` 里「51 条铁律」改为实际值 **42 条**（编号沿用至 51、中间有空号，已在文中说明）。
+- `README.md` 目录统计从「130 个文件 / 3.6MB」更新为实际 **145 个文件 / 36MB**。
+- `SKILL.md` 样本索引补齐两个分类样本，`A04_slot4.native` 描述从「22 网络」改为「26 网络分类版」。
+
 ### 新增（2026-12-08 工位有无料运行状态分类模式卡 + 通用构件）
 
 - **背景**：用户指出「如果是加工位的话一般是 0 无料，1 加工，2 加工完成放料」。搬运类二态与加工类三态是同一套分类机制的两种形态，原先只散落在 A00 骨架卡的 §3.1 里，不成体系。
@@ -18,7 +33,7 @@
 - **`scripts/examples/ldgen.py` 新增分类构件**：`or_branch()`（Null Input 并联）、`state_is()` / `state_to()`、`classify_net()`（按状态值批量生成嵌套分类树，`alarms` 每个状态必填，缺了会因 Trees<2 抛错）、`set_state_var()`。
 - **新增 `scripts/examples/gen_stn_classify_demo.py`**：`transfer` / `process` / `both` 三种参数，直接产出两种工位类型的可导入样本。
 - **新增样本** `assets/natives/demo_classify_transfer.native`（12 网络 / 342 Id）、`assets/natives/demo_classify_process.native`（15 网络 / 436 Id），均通过结构自证。
-- **本工程实况**：扫描 41 个工位对象，`ui产品状态` 全部只判 0/1 —— 全是搬运类，无加工类三态实例，故三态部分标注为「通用规律整理，未做实机编译验证」。
+- **本工程实况**：扫描 41 个工位对象，`ui产品状态` 全部只判 0/1 —— 全是搬运类，无加工类三态实例。三态部分按通用规律整理后，**已把样本导入真实工程编译验证**（见下条）。
 
 ### 修正（2026-12-08 动作槽必须做「有无料运行状态分类」，v2 教错了）
 
