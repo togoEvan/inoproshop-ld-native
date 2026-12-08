@@ -273,6 +273,30 @@ Win32 GetMenu(hwnd) = 0
 
 **排错顺序**（别乱猜）：先 `python scripts/bridge.py selftest` —— 它一次给出 `base`/`ipc`/`ide_running`/`ready_flag`/`heartbeat_age`/`ping`/`cancel_gen` 和逐条 `problems`，并明确告诉你「守护没注入」还是「守护挂了」。`base` 与 `ipc` 对不上就是挂错目录（换机部署最常见）；`heartbeat_age` 大就是守护线程死了；`ping` 带 `legacy_daemon` 就是守护是旧版。
 
+## IDE 脚本里禁用 `callable()`（IronPython 3.x 会污染脚本消息分类）
+
+- IDE 侧脚本跑在 **IronPython 3.x** 上。`callable()` 在 3.x 里已被移除，
+  但**不是抛异常**，而是每次调用往脚本消息分类
+  `194b48a9-ab51-43ae-b9a9-51d3edaaddf3` 里写一条 **Error** 级的
+  `DeprecationWarning: callable() is removed in 3.x. instead call hasattr(obj, '__call__')`。
+- 症状：代码照常跑完、结果也对，但 IDE 消息窗口一片红，看着像脚本出错。
+  2026-12-08 实测：清空后运行 26 个脚本，累计 4 条这种 Error 挂在脚本分类里。
+- 反模式（**仓库里曾出现 26 处**，已全部改掉）：
+
+  ```python
+  return v() if callable(v) else v          # 错：往消息分类写 Error
+  ```
+
+- 正确写法：
+
+  ```python
+  return v() if hasattr(v, '__call__') else v
+  ```
+
+- 负向验证（2026-12-08）：单行 `x = callable(1)` 执行后，脚本分类立刻多 1 条 Error，
+  文本即上面的 DeprecationWarning；改 `hasattr` 后归零。
+- 排查命令：`grep -rn "callable(" --include=*.py scripts/` 应为空。
+
 ## 找对象（勿用全局 find_named）
 
 - 全局 `find_named` 会递归命中 Task Configuration 里的调用对象
