@@ -109,7 +109,7 @@ nets.append(L.classify_net(
     100, u"工位判断跳转--搬运类(0无料/1有料)",
     routes=[
         (0, [L.contact(SENSOR, neg=True)], 1000),
-        (1, [L.or_branch([L.contact(SENSOR), L.contact(EMPTY_MODE)])], 1080),
+        (1, [L.or_branch([L.contact(SENSOR), L.contact(EMPTY_MODE)])], 2000),
     ],
     alarms={0: u"HAL_stStation1Alarm.x上料移栽异常多料报警",
             1: u"HAL_stStation1Alarm.x上料移栽异常少料报警"},
@@ -126,29 +126,32 @@ nets.append(L.step_net(1030, u"C2_上料移载伸出气缸伸出", [cyl(C2, u"1"
 nets.append(L.step_net(1040, u"C1_上料移载升降气缸伸出", [cyl(C1, u"1")], 1050, cdone(C1)))
 nets.append(L.step_net(1050, u"C0_上料移载夹紧气缸伸出（抓料）", [cyl(C0, u"1")], 1060, cdone(C0)))
 nets.append(L.step_net(1060, u"C1_上料移载升降气缸复位", [cyl(C1, u"0")], 1070, cdone(C1)))
-nets.append(L.step_net(1070, u"C2_上料移载伸出气缸缩回", [cyl(C2, u"0")], 1075, cdone(C2)))
+nets.append(L.step_net(1070, u"C2_上料移载伸出气缸缩回", [cyl(C2, u"0")], 1080, cdone(C2)))
+nets.append(L.step_net(1080, u"C0_上料移载夹紧气缸复位、A0_上料移栽直线电机轴回安全位",
+                       [cyl(C0, u"0"), axis(AX0, u"A0P_安全位")], 1090,
+                       L.and_box([cdone(C0), adone(AX0)])))
 # 取料完成：产品状态置「有料」，回分类步重新判断（不直接进放料段）
-nets.append(L.step_net(1075, u"取料完成，产品状态置有料",
+nets.append(L.step_net(1090, u"取料完成，产品状态置有料",
                        [L.state_to(u"Gr_stS1上料移栽工位状态.ui产品状态", 1)], 100))
 
-# 放料段 1080-1150
-nets.append(L.step_net(1080, u"A0/A1 去擦拭A1平台1放料位",
-                       [axis(AX0, u"A0P_擦拭A1放料位"), axis(AX1, u"A1P_擦拭A1放料位")], 1090,
+# 放料段 2000-2080（A00 约定：1000 段取料、2000 段放料）
+nets.append(L.step_net(2000, u"A0/A1 去擦拭A1平台1放料位",
+                       [axis(AX0, u"A0P_擦拭A1放料位"), axis(AX1, u"A1P_擦拭A1放料位")], 2010,
                        L.and_box([adone(AX0), adone(AX1)])))
-nets.append(L.step_net(1090, u"等待擦拭A1平台1请求放料", [], 1100,
+nets.append(L.step_net(2010, u"等待擦拭A1平台1请求放料", [], 2020,
                        done_contact=L.contact(u"G_xS2擦拭A1平台1请求上料移栽放料")))
-nets.append(L.step_net(1100, u"C2_上料移载伸出气缸伸出", [cyl(C2, u"1")], 1110, cdone(C2)))
-nets.append(L.step_net(1110, u"C1_上料移载升降气缸伸出", [cyl(C1, u"1")], 1120, cdone(C1)))
-nets.append(L.step_net(1120, u"C0_上料移载夹紧气缸复位（放料）", [cyl(C0, u"0")], 1130, cdone(C0)))
-nets.append(L.step_net(1130, u"C1_上料移载升降气缸复位", [cyl(C1, u"0")], 1140, cdone(C1)))
-nets.append(L.step_net(1140, u"C2_上料移载伸出气缸缩回", [cyl(C2, u"0")], 1150, cdone(C2)))
+nets.append(L.step_net(2020, u"C2_上料移载伸出气缸伸出", [cyl(C2, u"1")], 2030, cdone(C2)))
+nets.append(L.step_net(2030, u"C1_上料移载升降气缸伸出", [cyl(C1, u"1")], 2040, cdone(C1)))
+nets.append(L.step_net(2040, u"C0_上料移载夹紧气缸复位（放料）", [cyl(C0, u"0")], 2050, cdone(C0)))
+nets.append(L.step_net(2050, u"C1_上料移载升降气缸复位", [cyl(C1, u"0")], 2060, cdone(C1)))
+nets.append(L.step_net(2060, u"C2_上料移载伸出气缸缩回", [cyl(C2, u"0")], 2070, cdone(C2)))
 # 放料完成：工位状态交给下游、自己清空，产品状态清「无料」，再回分类步
-nets.append(L.step_net(1150, u"工位状态交给下游、自己清空",
+nets.append(L.step_net(2070, u"工位状态交给下游、自己清空",
                        [L.move_box(L.value_pin(u"Gr_stS1上料移栽工位状态", u"Struct_产品加工信息"),
                                    u"Gr_stS2擦拭A1平台1工位状态", u"Struct_产品加工信息"),
                         L.move_box(L.value_pin(u"G_stS0空产品信息", u"Struct_产品加工信息"),
-                                   u"Gr_stS1上料移栽工位状态", u"Struct_产品加工信息")], 1160))
-nets.append(L.step_net(1160, u"放料完成，产品状态清无料",
+                                   u"Gr_stS1上料移栽工位状态", u"Struct_产品加工信息")], 2080))
+nets.append(L.step_net(2080, u"放料完成，产品状态清无料",
                        [L.state_to(u"Gr_stS1上料移栽工位状态.ui产品状态", 0)], 100))
 
 # ── 拼进模板：保留前 4 个网络（骨架），第 5 个直线判断丢弃，换成分类层 ──
