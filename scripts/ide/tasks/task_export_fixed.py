@@ -23,6 +23,10 @@ try:
         L(u"prg_StartStop NOT FOUND")
     else:
         out = os.path.join(IPC, "user_fixed.native")
+        # 目标已存在会弹「导出的文件已经存在，是否替换？」模态框 -> 先删
+        if os.path.exists(out):
+            try: os.remove(out)
+            except Exception: pass
         target.export_native(out)
         L(u"exported -> %s (%d bytes)" % (out, os.path.getsize(out)))
 except Exception, e:

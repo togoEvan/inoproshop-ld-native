@@ -7,6 +7,16 @@
 
 ## [Unreleased]
 
+### 修复（2026-12-08 导出覆盖框刷屏：`export_native` 目标已存在会同步弹模态框）
+
+- **现象**：一次诊断脚本（`trace_e3.py` 遍历 403 个对象、每次导出到同一个 `_scan.native`）让 IDE 连弹 1285 个「导出的文件已经存在，是否希望替换？」框，主线程被阻塞约 4 分钟，人工逐个点「是」才恢复。
+- **根因**：`export_native(path)` 在目标文件已存在时**同步弹模态框**（`#32770` + `Static「导出的文件已经存在…是否希望替换？」` + `Button 是(&Y)/否(&N)`），阻塞 IDE 主线程。这个框**没有「全部」按钮**，与导入覆盖框（`全部(&A)`+`确定`）不同，`click_overwrite_all.py` 对它无效。
+- **新增 `scripts/ide/_uniq.py`**（IronPython，IDE 内用）：`uniq()` 时间戳+序号唯一名、`fresh()` 固定名先删再给（循环首选，不堆垃圾）、`silence_prompts()` 兜底关提示（`system.prompt_handling = LogSimplePrompts`，会话级，慎用）。
+- **新增 `scripts/click_popup_yes.py`**（主机侧）：专点这个导出覆盖框的「是(&Y)」，`--watch` 持续点；与导入用的 `click_overwrite_all.py` 明确分工。
+- **修 5 处固定文件名导出**：`scripts/ipc/trace_e3.py`、`chk_e3.py`、`q4.py`、`q5.py`、`do_import.py` 全部改走 `_uniq.fresh`；`scripts/ide/scan_all_native.py`、`ide/tasks/export_all.py`、`ide/tasks/task_export_fixed.py` 补「存在则先 `os.remove`」。
+- **新增 `scripts/ipc/verify_no_popup.py`**（自检）：6 个对象各导出 2 轮（第二轮必覆盖），实测 **8.04s / 0 弹窗 / PASS**。
+- **文档**：`references/mcp-bridge.md` 新增「导出必弹『是否替换』框」一节（对话框结构、三层修法、自检方法）；`docs/usage.md` 原有「导出文件名必须唯一」一句补链接。
+
 ### 新增（2026-11-28 拉取即用：隐藏启动器 + 一条命令验收 + 冷启动文档）
 
 - **目标**：换电脑 / 换 AI 拉下仓库就能直接做项目，不再依赖本机 `D:\plc_mcp` 的历史状态。

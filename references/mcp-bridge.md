@@ -80,6 +80,49 @@ do_replace.py <native文件> <父对象名> "关键字过滤"
 - 导入前校验用导出文件**每轮唯一命名**（`silent_after_HHMMSS.native`），否则弹覆盖确认框
 - 1.8 秒左右完成
 
+## 导出必弹「是否替换」框（2026-12-08 实测，血案）
+
+**现象**：脚本里 `o.export_native(p)` 的 `p` 固定不变，循环跑几百个对象 →
+弹窗一个接一个，点了 1285 次才点完，整个 IDE 卡了 4 分钟。
+
+对话框真实样子（`#32770`，`EnumChildWindows` 可读到）：
+
+```
+Static: 导出的文件已经存在：
+        D:/.../ipc/_scan.native
+        是否希望替换？
+Button: 是(&Y)      Button: 否(&N)
+```
+
+注意：**不是**导入那种「全部(&A) / 确定」两步框，`click_overwrite_all.py`
+（认「已经存在」+ 点「全部」「确定」）对它无效——这里根本没有「全部」按钮。
+对应工具是 `scripts/click_popup_yes.py`（点「是」）。
+
+**根因**：`export_native` 只要目标文件已存在就**同步弹模态框**，阻塞 IDE 主线程。
+
+**修法（三层，从上到下优先）**：
+
+1. **文件名唯一**（正解）：`scripts/ide/_uniq.py`
+   ```python
+   import _uniq
+   p = _uniq.uniq(IPC, u"scan")      # scan_20261208_093512_1.native
+   ```
+2. **循环里固定名就先删**（不堆垃圾文件）：
+   ```python
+   p = _uniq.fresh(IPC, u"_scan")    # 存在则 os.remove，再返回同名路径
+   ```
+3. **兜底关提示**（会话级，会影响人工操作期间的提示，慎用）：
+   ```python
+   _uniq.silence_prompts()           # system.prompt_handling = LogSimplePrompts
+   ```
+
+**自检**：`scripts/ipc/verify_no_popup.py` —— 6 个对象各导出 2 轮（第二轮必覆盖），
+实测 8 秒跑完、0 弹窗。改任何导出代码后跑一次。
+
+**教训**：`export_native` 的路径是**写副作用**，和 `io.open(p,"w")` 一样，必须先确认目标可写/不存在。
+所有批量导出脚本（`scan_all_native.py` / `export_all.py` / `task_export_*.py`）都已按此修。
+
+
 ## bridge.py 调用
 
 推荐用 Python 直接调用（不用跟 PowerShell 的引号转义搏斗）：

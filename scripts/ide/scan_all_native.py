@@ -62,6 +62,9 @@ try:
         safe = u"".join(ch if (ch.isalnum() or ch in u"_-") else u"_" for ch in name)
         outp = os.path.join(IPC, u"scan_%03d_%s.native" % (idx, safe))
         try:
+            # 重跑时同名文件已存在会弹覆盖确认框 -> 先删
+            if os.path.exists(outp):
+                os.remove(outp)
             o.export_native(outp)
             sz = os.path.getsize(outp)
             if sz < 200:

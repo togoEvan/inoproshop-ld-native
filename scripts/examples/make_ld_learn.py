@@ -406,9 +406,11 @@ def ton_box(instance, in_slot, pt_var):
         in_items=[in_slot, value_pin(pt_var, u"TIME")],
         in_names=[u"IN", u"PT"], in_types=[u"BOOL", u"TIME"],
         out_names=[u"Q", u"ET"], out_types=[u"BOOL", u"TIME"],
-        # ⚠ TON 的 OutputParam 是 ['Q','ET']，**没有 ENO**，所以不能套「第 0 项恒为 Null」。
-        # 两个输出都未接线 → 两项都是 <Null/>（InoPack HC_ValveCtrl 实测 7/7 如此）。
-        out_vars=[u'   <Null/>', u'   <Null/>'],
+        # ⚠ TON 的 OutputParam 是 ['Q','ET']，**没有 ENO**。Q 未接线 → <Null/>；
+        # ET 未接线 → 必须写**空操作数占位**（Operand 空, LValue=True, TYPE=TIME），
+        #   不能写 <Null/>——Null 会让 IDE 给 ET 画一根悬空引线
+        #   （F21 A00_上料移栽 Network18 TON_10 实证：[Null, OPERAND(?)]）。
+        out_vars=[u'   <Null/>', u'   ' + out_operand(u"", u"TIME")],
         en=False,
         # ⚠ TON 是仅有的两个 Fixed=False 的框之一（另一个是 AND），别改成 True
         fixed=False)

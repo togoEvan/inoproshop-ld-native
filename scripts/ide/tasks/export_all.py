@@ -51,6 +51,9 @@ try:
         safe = u"".join([c if (c.isalnum() or c in u"-_.") else u"_" for c in n])[:60]
         p = os.path.join(OUT, u"%03d_%s.native" % (i, safe))
         try:
+            # 重跑时同名文件已存在会弹覆盖确认框 -> 先删
+            if os.path.exists(p):
+                os.remove(p)
             o.export_native(p)
             if os.path.getsize(p) < 200:
                 os.remove(p)

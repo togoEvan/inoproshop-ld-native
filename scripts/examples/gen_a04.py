@@ -20,29 +20,56 @@ sys.path.insert(0, HERE)
 import ldgen as L
 
 TPL_A04 = os.environ.get("LDTPL") or os.path.join(ROOT, "assets", "natives", "a04-action-skeleton.native")
-TPL_CYL = os.path.join(ROOT, "assets", "natives", "a00-fragments", "fc_cylinderexe.xml")
-TPL_AXIS = os.path.join(ROOT, "assets", "natives", "a00-fragments", "fc_axisabsgo.xml")
+# 功能框片段取自成品样本 A04_slot4.native（自包含）。
+# 原先依赖 assets/natives/a00-fragments/fc_*.xml，该目录已在 2026-11-28 精简时删除，
+# 导致本脚本 FileNotFoundError；改为按 BoxType 现场从样本里切完整框。
+FRAG_SRC = os.environ.get("LDFRAG") or os.path.join(ROOT, "assets", "natives", "A04_slot4.native")
 OUT = os.environ.get("LDOUT") or os.path.join(HERE, "prg_A04_slot4.native")
 
 G_NET = u'<Single Type="{d9a99d73-b633-47db-b876-a752acb25871}"'
+G_BOX = u'<Single Type="{acfc6f68-8e3a-4af5-bf81-3dd512095a46}"'
+
+_FRAG_CACHE = {}
 
 
-def fc_box(tpl_path, operands):
+def extract_box(boxtype):
+    """从 FRAG_SRC 里按 BoxType 切出第一个完整框的 XML 文本（带缓存）。
+
+    用 ElementTree 精确定位，不用正则做标签深度配对 —— 框是深度嵌套的
+    （框里还套 AND/框），正则的 `<Single ...>` 计数会把父框整段吃进来。
+    """
+    if boxtype in _FRAG_CACHE:
+        return _FRAG_CACHE[boxtype]
+    root = ET.fromstring(io.open(FRAG_SRC, "r", encoding="utf-8").read())
+    for el in root.iter("Single"):
+        if el.get("Type") != u"{acfc6f68-8e3a-4af5-bf81-3dd512095a46}":
+            continue
+        bt = [c for c in el if c.get("Name") == u"BoxType"]
+        if bt and bt[0].text == boxtype:
+            xml = ET.tostring(el, encoding="unicode")
+            _FRAG_CACHE[boxtype] = xml
+            return xml
+    raise RuntimeError("BoxType %s not found in %s" % (boxtype, FRAG_SRC))
+
+
+def fc_box(boxtype, operands):
     """取一个功能框片段，按文档顺序替换所有 Single Name="Operand" Type="string" 的文本。"""
-    root = ET.fromstring(io.open(tpl_path, "r", encoding="utf-8").read().strip())
+    root = ET.fromstring(extract_box(boxtype))
     els = [e for e in root.iter()
            if e.tag == "Single" and e.get("Name") == "Operand" and e.get("Type") == "string"]
+    if len(els) < len(operands):
+        raise RuntimeError("%s: operands %d > slots %d" % (boxtype, len(operands), len(els)))
     for el, val in zip(els, operands):
         el.text = val
     return ET.tostring(root, encoding="unicode")
 
 
 def cyl(name, val):
-    return fc_box(TPL_CYL, [name, val])
+    return fc_box(u"FC_CylinderExe", [name, val])
 
 
 def axis(name, pos):
-    return fc_box(TPL_AXIS, [name, pos, u"0"])
+    return fc_box(u"FC_AxisAbsGo", [name, pos, u"0"])
 
 
 def cdone(c):
